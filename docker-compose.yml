@@ -15,7 +15,8 @@ services:
       # Application data: SQLite database (app.db), covers cache, and uploads
       - ./data:/data
     environment:
-      - TZ=Asia/Ho_Chi_Minh
+      - TZ=${TZ:-Asia/Ho_Chi_Minh}
+      - GOOGLE_BOOKS_API_KEY=${GOOGLE_BOOKS_API_KEY:-}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/api/health"]
       interval: 30s

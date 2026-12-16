@@ -108,9 +108,20 @@
                 <span class="text-[11px] font-medium hidden sm:inline">Uploading...</span>
               </div>
 
-              <div v-else-if="item.status === 'success'" class="text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 class="w-4 h-4" />
-                <span class="text-[11px] font-medium hidden sm:inline">Done</span>
+              <div v-else-if="item.status === 'success'" class="flex items-center gap-2">
+                <button
+                  v-if="item.bookId"
+                  type="button"
+                  @click="openUploadedBook(item.bookId)"
+                  class="px-2.5 py-1 rounded-lg bg-glacier-500/15 hover:bg-glacier-500/25 border border-glacier-400/30 text-glacier-300 text-[11px] font-semibold transition-colors cursor-pointer"
+                  title="Open book details to edit or fetch metadata"
+                >
+                  Details / Fetch Info
+                </button>
+                <div class="text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 class="w-4 h-4" />
+                  <span class="text-[11px] font-medium hidden sm:inline">Done</span>
+                </div>
               </div>
 
               <div v-else-if="item.status === 'error'" class="text-rose-400 flex items-center gap-1">
@@ -157,10 +168,12 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { Upload, FileUp, X, CheckCircle2, AlertCircle, Loader2, Trash2 } from 'lucide-vue-next'
 import { uploadBook } from '../api/client.js'
 
 const emit = defineEmits(['close', 'uploaded'])
+const router = useRouter()
 
 const fileInputRef = ref(null)
 const isDragging = ref(false)
@@ -231,7 +244,8 @@ async function startUpload() {
     item.error = null
 
     try {
-      await uploadBook(item.file)
+      const uploadedBook = await uploadBook(item.file)
+      item.bookId = uploadedBook?.id || null
       item.status = 'success'
       successOccurred = true
       anySuccess.value = true
@@ -246,6 +260,11 @@ async function startUpload() {
   if (successOccurred) {
     emit('uploaded')
   }
+}
+
+function openUploadedBook(bookId) {
+  emit('close')
+  router.push(`/books/${bookId}`)
 }
 
 function formatBytes(bytes) {

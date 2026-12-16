@@ -65,8 +65,15 @@
         <!-- Cover Card with Glow / Shadow -->
         <div class="relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-[#0c0e15] border border-white/[0.1] shadow-2xl shadow-black/80 flex items-center justify-center group">
           <img
-            v-if="book.has_cover && book.cover_url"
-            :src="book.cover_url"
+            v-if="isEditing && editForm.cover_url"
+            :src="editForm.cover_url"
+            :alt="editForm.title || book.title"
+            referrerpolicy="no-referrer"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          <img
+            v-else-if="book.has_cover && book.cover_url"
+            :src="coverSrc"
             :alt="book.title"
             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
@@ -89,6 +96,12 @@
           <!-- Format Badge on Top Left -->
           <div class="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md border border-white/[0.15] text-[10px] font-bold uppercase tracking-wider text-slate-200">
             {{ (book.format || 'epub').toUpperCase() }}
+          </div>
+          <div
+            v-if="isEditing && editForm.cover_url"
+            class="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-glacier-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider shadow"
+          >
+            New Cover
           </div>
 
           <!-- Reading Progress Badge on Bottom -->
@@ -323,17 +336,27 @@
 
         <!-- EDIT METADATA MODE -->
         <div v-else class="space-y-6">
-          <div class="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
             <div class="flex items-center gap-2">
               <Pencil class="w-5 h-5 text-glacier-400" />
               <h2 class="text-lg font-bold text-white">Edit Book Metadata</h2>
             </div>
-            <button
-              @click="cancelEditing"
-              class="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                @click="showFetchModal = true"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-glacier-500/15 hover:bg-glacier-500/25 border border-glacier-400/30 text-glacier-300 text-xs font-semibold transition-all cursor-pointer"
+              >
+                <Globe class="w-3.5 h-3.5 text-glacier-400" />
+                <span>Fetch Online</span>
+              </button>
+              <button
+                @click="cancelEditing"
+                class="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
 
           <!-- Edit Error -->
@@ -573,6 +596,24 @@
               ></textarea>
             </div>
 
+            <!-- Pending Remote Cover Notice -->
+            <div
+              v-if="editForm.cover_url"
+              class="flex items-center justify-between gap-3 p-3 rounded-xl bg-glacier-500/10 border border-glacier-400/25 text-xs"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <Globe class="w-4 h-4 text-glacier-400 flex-shrink-0" />
+                <span class="text-glacier-200 truncate">New cover image will be downloaded & saved as WebP on save.</span>
+              </div>
+              <button
+                type="button"
+                @click="editForm.cover_url = ''"
+                class="text-[11px] text-slate-400 hover:text-rose-300 flex-shrink-0 cursor-pointer"
+              >
+                Discard cover
+              </button>
+            </div>
+
             <!-- Form Actions -->
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
               <button
@@ -604,6 +645,14 @@
       :book="book"
       @close="showShelfModal = false"
       @updated="$emit('shelf-updated', $event)"
+    />
+
+    <!-- Online Metadata Fetch Modal -->
+    <MetadataFetchModal
+      v-if="showFetchModal"
+      :initial-query="defaultFetchQuery"
+      @close="showFetchModal = false"
+      @select="handleSelectFetchedMetadata"
     />
 
     <!-- Delete Confirmation Modal -->
@@ -667,7 +716,8 @@ import {
   Star, 
   X,
   Layers,
-  Plus
+  Plus,
+  Globe
 } from 'lucide-vue-next'
 import { useAuth } from '../composables/useAuth'
 import { 
@@ -682,6 +732,7 @@ import {
 } from '../api/client'
 import { useToast } from '../composables/useToast'
 import ShelfSelectModal from './ShelfSelectModal.vue'
+import MetadataFetchModal from './MetadataFetchModal.vue'
 
 const props = defineProps({
   bookId: {
@@ -705,6 +756,8 @@ const loading = ref(true)
 const error = ref('')
 
 const isEditing = ref(false)
+const showFetchModal = ref(false)
+const coverCacheBust = ref(0)
 const saving = ref(false)
 const editError = ref('')
 const showShelfModal = ref(false)
@@ -732,7 +785,34 @@ const editForm = reactive({
   publisher: '',
   pub_date: '',
   language: '',
-  description: ''
+  description: '',
+  cover_url: ''
+})
+
+const coverSrc = computed(() => {
+  if (!book.value || !book.value.cover_url) return ''
+  return coverCacheBust.value ? `${book.value.cover_url}?v=${coverCacheBust.value}` : book.value.cover_url
+})
+
+function sanitizeSearchQuery(raw) {
+  let q = (raw || '').trim()
+  // Strip upload UnixNano timestamp prefix if present on legacy titles
+  q = q.replace(/^\d{15,20}[\s_]+/, '')
+  q = q.replace(/_/g, ' ')
+  // Convert dot-separated titles (e.g., The.Go.Programming.Language) to spaces
+  if (!q.includes(' ') && q.includes('.')) {
+    q = q.replace(/\./g, ' ')
+  }
+  return q.replace(/\s+/g, ' ').trim()
+}
+
+const defaultFetchQuery = computed(() => {
+  const title = sanitizeSearchQuery(editForm.title || book.value?.title || '')
+  const authors = formattedAuthorsList.value.filter(a => a && a.toLowerCase() !== 'unknown' && a.toLowerCase() !== 'unknown author')
+  if (authors.length > 0 && title && !title.toLowerCase().includes(authors[0].toLowerCase())) {
+    return `${title} ${authors[0]}`
+  }
+  return title
 })
 
 const formattedAuthorsList = computed(() => {
@@ -904,6 +984,7 @@ function startEditing() {
   editForm.pub_date = book.value.pub_date || ''
   editForm.language = book.value.language || 'en'
   editForm.description = book.value.description || ''
+  editForm.cover_url = ''
 
   loadAvailableTags()
   loadAvailableSeries()
@@ -912,7 +993,52 @@ function startEditing() {
 function cancelEditing() {
   isEditing.value = false
   editError.value = ''
+  editForm.cover_url = ''
   showSeriesDropdown.value = false
+}
+
+function handleSelectFetchedMetadata({ candidate, applyCover }) {
+  if (!candidate) return
+  if (candidate.title) {
+    editForm.title = candidate.title
+  }
+  if (candidate.authors && candidate.authors.length > 0) {
+    editForm.authorsStr = candidate.authors.join(', ')
+  }
+  if (candidate.tags && candidate.tags.length > 0) {
+    const merged = [...editForm.tags]
+    for (const t of candidate.tags) {
+      const clean = (t || '').trim()
+      if (clean && !merged.some(existing => existing.toLowerCase() === clean.toLowerCase())) {
+        merged.push(clean)
+      }
+    }
+    editForm.tags = merged
+  }
+  if (candidate.series) {
+    editForm.series = candidate.series
+    if (candidate.series_index) {
+      editForm.series_index = candidate.series_index
+    }
+  }
+  if (candidate.publisher) {
+    editForm.publisher = candidate.publisher
+  }
+  if (candidate.pub_date) {
+    editForm.pub_date = candidate.pub_date
+  }
+  if (candidate.language) {
+    editForm.language = candidate.language
+  }
+  if (candidate.description) {
+    editForm.description = candidate.description
+  }
+  if (applyCover && candidate.cover_url) {
+    editForm.cover_url = candidate.cover_url
+  }
+
+  showFetchModal.value = false
+  showToast(`Loaded metadata from ${candidate.source_label || candidate.source}. Review and click Save Changes.`, 'info')
 }
 
 function clearSeries() {
@@ -1079,11 +1205,17 @@ async function handleSaveMetadata() {
       publisher: editForm.publisher.trim(),
       pub_date: editForm.pub_date.trim(),
       language: editForm.language.trim().toLowerCase(),
-      description: editForm.description.trim()
+      description: editForm.description.trim(),
+      cover_url: editForm.cover_url ? editForm.cover_url.trim() : ''
     }
 
+    const hadNewCover = !!editForm.cover_url
     const updated = await updateBookMetadata(book.value.id, payload)
     book.value = updated
+    if (hadNewCover) {
+      coverCacheBust.value = Date.now()
+    }
+    editForm.cover_url = ''
     isEditing.value = false
     showToast('Metadata updated successfully', 'success')
     emit('metadata-updated', updated)

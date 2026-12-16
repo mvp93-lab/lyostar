@@ -7,7 +7,7 @@ Tài liệu này theo dõi toàn bộ tính năng của Lyostar (so chiếu vớ
 ## 📊 Tổng quan tiến độ
 
 - **Core MVP / Hạ tầng cốt lõi**: `100% Hoàn thành`
-- **Quét thư viện & Quản lý Metadata**: `92% Hoàn thành`
+- **Quét thư viện & Quản lý Metadata**: `100% Hoàn thành`
 - **Trình đọc sách (Web Readers)**: `90% Hoàn thành`
 - **Duyệt & Tổ chức thư viện**: `98% Hoàn thành`
 - **Quản lý người dùng & Bảo mật**: `95% Hoàn thành`
@@ -145,8 +145,9 @@ Tài liệu này theo dõi toàn bộ tính năng của Lyostar (so chiếu vớ
   - [x] Lưu trữ an toàn trong thư mục `/data/uploads/` (đảm bảo thư mục `/books` luôn STRICTLY READ-ONLY).
   - [x] Kiểm soát phân quyền `can_upload` (Calibre-Web style), ngăn chặn tải trùng lặp qua SHA-256 (409 Conflict).
   - [x] Tức thì trích xuất metadata và tạo WebP thumbnail (`IndexFile`), tự động cập nhật kệ sách trên UI.
-- [ ] **Tự động tải Metadata & Ảnh bìa từ Internet**:
-  - [ ] Tìm kiếm thông tin sách qua ISBN / Tiêu đề từ Google Books, Open Library, Douban.
+- [x] **Tự động tải Metadata & Ảnh bìa từ Internet**:
+  - [x] Tìm kiếm thông tin sách qua ISBN / Tiêu đề / Tác giả từ Google Books API, Open Library API, và Goodreads (hỗ trợ dán trực tiếp URL Goodreads hoặc tìm kiếm).
+  - [x] Giao diện `MetadataFetchModal` ngay trong Metadata Editor (chọn kết quả, xem trước bìa, tự động tải ảnh bìa và chuyển đổi sang WebP cache khi lưu).
 
 ---
 

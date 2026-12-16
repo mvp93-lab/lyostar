@@ -1,9 +1,11 @@
 package config
 
 import (
+	"bufio"
 	"flag"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // Config holds runtime configuration options for Lyostar.
@@ -13,9 +15,41 @@ type Config struct {
 	DataDir  string
 }
 
+// loadDotEnv loads KEY=VALUE pairs from a local .env file if present,
+// without overriding environment variables already set by the OS/container.
+func loadDotEnv(path string) {
+	f, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimPrefix(line, "export ")
+		idx := strings.IndexByte(line, '=')
+		if idx <= 0 {
+			continue
+		}
+		key := strings.TrimSpace(line[:idx])
+		val := strings.TrimSpace(line[idx+1:])
+		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
+			val = val[1 : len(val)-1]
+		}
+		if key != "" && os.Getenv(key) == "" {
+			_ = os.Setenv(key, val)
+		}
+	}
+}
+
 // Load parses command line flags and environment variables.
-// Priority: Command-line flags > Environment variables > Default values.
+// Priority: Command-line flags > Environment variables > .env file > Default values.
 func Load() *Config {
+	loadDotEnv(".env")
 	defaultPort := 8080
 	if envPort := os.Getenv("PORT"); envPort != "" {
 		if p, err := strconv.Atoi(envPort); err == nil {

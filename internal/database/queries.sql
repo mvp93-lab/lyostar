@@ -47,6 +47,13 @@ SET title = ?,
 WHERE id = ?
 RETURNING *;
 
+-- name: UpdateBookCover :one
+UPDATE books
+SET cover_path = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?
+RETURNING *;
+
 -- name: CreateAuthor :one
 INSERT INTO authors (name)
 VALUES (?)
