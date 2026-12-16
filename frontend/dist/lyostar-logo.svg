@@ -1,0 +1,81 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="50%" stop-color="#090d16" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+
+    <!-- Neon Glow Gradient for Book Left -->
+    <linearGradient id="leftPageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+
+    <!-- Neon Glow Gradient for Book Right -->
+    <linearGradient id="rightPageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#7dd3fc" />
+    </linearGradient>
+
+    <!-- Center Star / Glow Gradient -->
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#bae6fd" />
+    </linearGradient>
+
+    <!-- Subtle Glow Filter -->
+    <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="30" result="blur" />
+    </filter>
+  </defs>
+
+  <!-- Ambient Glow Behind Icon -->
+  <circle cx="256" cy="256" r="160" fill="#0284c7" opacity="0.25" filter="url(#softGlow)" />
+
+  <!-- Rounded Squircle Base Container -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)" stroke="rgba(56, 189, 248, 0.25)" stroke-width="6" />
+
+  <!-- Inner subtle border glow -->
+  <rect x="30" y="30" width="452" height="452" rx="102" fill="none" stroke="rgba(255, 255, 255, 0.06)" stroke-width="2" />
+
+  <!-- Stylized Open Book Symbol -->
+  <g filter="url(#glowFilter)">
+    <!-- Left Page Layer (Base Shadow) -->
+    <path d="M256 362C220 336 150 326 108 340V208C154 196 220 206 256 234V362Z" fill="#0369a1" opacity="0.6" />
+
+    <!-- Right Page Layer (Base Shadow) -->
+    <path d="M256 362C292 336 362 326 404 340V208C358 196 292 206 256 234V362Z" fill="#0284c7" opacity="0.6" />
+
+    <!-- Main Left Page -->
+    <path d="M256 348C218 322 144 314 114 326V184C156 172 222 182 256 210V348Z" fill="url(#leftPageGrad)" />
+
+    <!-- Main Right Page -->
+    <path d="M256 348C294 322 368 314 398 326V184C356 172 290 182 256 210V348Z" fill="url(#rightPageGrad)" />
+
+    <!-- Spine Divider Highlight -->
+    <path d="M256 210V348" stroke="#f0f9ff" stroke-width="4" stroke-linecap="round" opacity="0.8" />
+  </g>
+
+  <!-- Radiant Star of Lyostar (4-Point Star Rising from Book) -->
+  <g filter="url(#glowFilter)">
+    <!-- Outer Star Glow -->
+    <path d="M256 82C256 122 268 136 308 136C268 136 256 150 256 190C256 150 244 136 204 136C244 136 256 122 256 82Z" fill="url(#starGrad)" />
+
+    <!-- Core Bright Spark -->
+    <circle cx="256" cy="136" r="6" fill="#ffffff" />
+  </g>
+
+  <!-- Secondary Tiny Constellation Sparks -->
+  <circle cx="348" cy="116" r="3.5" fill="#7dd3fc" opacity="0.8" />
+  <circle cx="168" cy="126" r="3" fill="#38bdf8" opacity="0.8" />
+  <circle cx="382" cy="162" r="2.5" fill="#bae6fd" opacity="0.6" />
+  <circle cx="132" cy="168" r="2" fill="#7dd3fc" opacity="0.6" />
+</svg>

@@ -19,18 +19,34 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/lyostar/lyostar/internal/auth"
 	"github.com/lyostar/lyostar/internal/database"
+	"github.com/lyostar/lyostar/internal/epub"
+	"github.com/lyostar/lyostar/internal/metadata"
 	"github.com/lyostar/lyostar/internal/scanner"
 )
 
 // RouterConfig holds dependencies for the HTTP router.
 type RouterConfig struct {
-	DB         *database.DB
-	Scanner    *scanner.Scanner
-	BooksDir   string
-	DataDir    string
-	UploadsDir string
-	StaticFS   fs.FS
-	Version    string
+	DB             *database.DB
+	Scanner        *scanner.Scanner
+	MetadataClient *metadata.Client
+	BooksDir       string
+	DataDir        string
+	UploadsDir     string
+	StaticFS       fs.FS
+	Version        string
+}
+
+func (cfg *RouterConfig) resolveCoversDir() string {
+	if cfg.Scanner != nil && cfg.Scanner.CoversDir() != "" {
+		return cfg.Scanner.CoversDir()
+	}
+	if cfg.DataDir != "" {
+		return filepath.Join(cfg.DataDir, "cache", "covers")
+	}
+	if cfg.UploadsDir != "" {
+		return filepath.Join(filepath.Dir(cfg.UploadsDir), "cache", "covers")
+	}
+	return ""
 }
 
 // resolveFilePath resolves a file or cover path safely against DataDir, BooksDir, or current working directory.
@@ -169,6 +185,7 @@ type UpdateBookMetadataRequest struct {
 	PubDate     string   `json:"pub_date"`
 	Series      string   `json:"series"`
 	SeriesIndex float64  `json:"series_index"`
+	CoverURL    string   `json:"cover_url,omitempty"`
 }
 
 // TagItem represents a tag with its book count.
@@ -225,6 +242,11 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	version := cfg.Version
 	if version == "" {
 		version = "0.1.0-dev"
+	}
+
+	metaClient := cfg.MetadataClient
+	if metaClient == nil {
+		metaClient = metadata.NewClient()
 	}
 
 	// API routes
@@ -314,6 +336,22 @@ func NewRouter(cfg RouterConfig) http.Handler {
 		// Protected endpoints (Require active authentication)
 		api.Group(func(protected chi.Router) {
 			protected.Use(RequireAuth)
+
+			// GET /api/metadata/search?q=...&source=all|google_books|open_library|goodreads
+			protected.With(RequireEdit).Get("/metadata/search", func(w http.ResponseWriter, r *http.Request) {
+				q := strings.TrimSpace(r.URL.Query().Get("q"))
+				if q == "" {
+					writeError(w, http.StatusBadRequest, "search query 'q' is required")
+					return
+				}
+				source := strings.TrimSpace(r.URL.Query().Get("source"))
+				res, err := metaClient.Search(r.Context(), q, source)
+				if err != nil {
+					writeError(w, http.StatusBadGateway, fmt.Sprintf("metadata lookup failed: %v", err))
+					return
+				}
+				writeJSON(w, http.StatusOK, res)
+			})
 
 			// Books endpoints
 			protected.Route("/books", func(books chi.Router) {
@@ -804,7 +842,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 						return
 					}
 
-					w.Header().Set("Cache-Control", "public, max-age=86400")
+					w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
 					w.Header().Set("Content-Type", "image/webp")
 					http.ServeFile(w, r, coverPath)
 				})
@@ -959,6 +997,26 @@ func NewRouter(cfg RouterConfig) http.Handler {
 						}
 					}
 
+					// Optionally download & save remote cover thumbnail (e.g., from metadata fetch)
+					if remoteCoverURL := strings.TrimSpace(req.CoverURL); remoteCoverURL != "" {
+						if coversDir := cfg.resolveCoversDir(); coversDir != "" {
+							coverBytes, err := metaClient.DownloadCover(r.Context(), remoteCoverURL)
+							if err != nil {
+								log.Printf("[Metadata] Cover download skipped for book %d (%s): %v", id, remoteCoverURL, err)
+							} else {
+								fullCoverPath := filepath.Join(coversDir, updatedBook.FileSha256+".webp")
+								if err := epub.SaveCoverThumbnail(coverBytes, fullCoverPath, epub.DefaultMaxCoverWidth); err != nil {
+									log.Printf("[Metadata] Cover WebP save failed for book %d: %v", id, err)
+								} else if covBook, err := cfg.DB.UpdateBookCover(r.Context(), database.UpdateBookCoverParams{
+									CoverPath: fullCoverPath,
+									ID:        id,
+								}); err == nil {
+									updatedBook = covBook
+								}
+							}
+						}
+					}
+
 					tagRows, _ := cfg.DB.GetTagsForBook(r.Context(), id)
 					tags := make([]string, 0, len(tagRows))
 					for _, tr := range tagRows {
@@ -988,11 +1046,21 @@ func NewRouter(cfg RouterConfig) http.Handler {
 
 					var userProgress float64
 					var isFinished bool
+					var userRating int64
 					if u := auth.GetUser(r.Context()); u != nil {
 						if prog, err := cfg.DB.GetProgress(r.Context(), database.GetProgressParams{UserID: u.ID, BookID: updatedBook.ID}); err == nil {
 							userProgress = prog.Progress
 							isFinished = prog.IsFinished == 1
 						}
+						if rt, err := cfg.DB.GetBookRatingForUser(r.Context(), database.GetBookRatingForUserParams{UserID: u.ID, BookID: updatedBook.ID}); err == nil {
+							userRating = rt
+						}
+					}
+
+					avgRow, _ := cfg.DB.GetBookAverageRating(r.Context(), updatedBook.ID)
+					var avgRating float64
+					if avgFloat, ok := avgRow.AvgRating.(float64); ok {
+						avgRating = avgFloat
 					}
 
 					writeJSON(w, http.StatusOK, BookDetailResponse{
@@ -1014,6 +1082,8 @@ func NewRouter(cfg RouterConfig) http.Handler {
 						DownloadURL: fmt.Sprintf("/api/books/%d/download", updatedBook.ID),
 						Progress:    userProgress,
 						IsFinished:  isFinished,
+						UserRating:  userRating,
+						AvgRating:   avgRating,
 						CreatedAt:   formatTime(updatedBook.CreatedAt),
 						UpdatedAt:   formatTime(updatedBook.UpdatedAt),
 					})

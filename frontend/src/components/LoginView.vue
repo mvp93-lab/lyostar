@@ -6,9 +6,11 @@
 
       <!-- Header -->
       <div class="text-center mb-8">
-        <div class="w-12 h-12 rounded-xl bg-glacier-400/10 border border-glacier-400/20 flex items-center justify-center text-glacier-400 mx-auto mb-3">
-          <BookOpen class="w-6 h-6" />
-        </div>
+        <img
+          src="/lyostar-logo.svg"
+          alt="Lyostar"
+          class="w-14 h-14 rounded-2xl mx-auto mb-3 shadow-lg shadow-glacier-500/20"
+        />
         <h1 class="text-2xl font-bold text-white tracking-tight">Lyostar</h1>
         <p class="text-xs text-slate-400 mt-1">Sign in to your library</p>
       </div>
@@ -62,7 +64,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { BookOpen, AlertCircle, Loader2 } from 'lucide-vue-next'
+import { AlertCircle, Loader2 } from 'lucide-vue-next'
 import { useAuth } from '../composables/useAuth'
 
 const emit = defineEmits(['success'])

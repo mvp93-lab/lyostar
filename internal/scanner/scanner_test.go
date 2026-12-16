@@ -237,3 +237,21 @@ trailer
 			len(booksBefore), len(booksAfter))
 	}
 }
+
+func TestCleanFallbackTitle(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"1797436400481582406_The.Go.Programming.Language.pdf", "The Go Programming Language"},
+		{"1788634694139861203_Châu-Á-vận-hành.pdf", "Châu-Á-vận-hành"},
+		{"my_clean_book_title.epub", "my clean book title"},
+		{"Clean.Architecture.pdf", "Clean Architecture"},
+	}
+	for _, tc := range tests {
+		got := cleanFallbackTitle(tc.in)
+		if got != tc.want {
+			t.Errorf("cleanFallbackTitle(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}

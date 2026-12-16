@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -70,6 +71,11 @@ func New(booksDir, coversDir string, db *database.DB, uploadsDir ...string) *Sca
 		db:          db,
 		workerCount: workers,
 	}
+}
+
+// CoversDir returns the directory used for cached WebP cover thumbnails.
+func (s *Scanner) CoversDir() string {
+	return s.coversDir
 }
 
 // Start initiates an initial scan run in the background.
@@ -303,11 +309,10 @@ func (s *Scanner) indexFileInternal(ctx context.Context, filePath string) (*data
 		return nil, ErrUnsupportedFormat
 	}
 
-	// Title fallback: if empty in metadata, use filename without extension
+	// Title fallback: if empty in metadata, clean filename without extension
 	title := strings.TrimSpace(meta.Title)
 	if title == "" {
-		title = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
-		title = strings.ReplaceAll(title, "_", " ")
+		title = cleanFallbackTitle(filepath.Base(filePath))
 	}
 
 	// Handle cover image extraction and downscaling
@@ -394,4 +399,18 @@ func (s *Scanner) indexFileInternal(ctx context.Context, filePath string) (*data
 	}
 
 	return &createdBook, nil
+}
+
+var uploadTimestampPrefixRe = regexp.MustCompile(`^\d{15,20}_`)
+
+// cleanFallbackTitle derives a readable book title from a filename by stripping
+// the extension, upload timestamp prefixes, and separator underscores/dots.
+func cleanFallbackTitle(baseName string) string {
+	name := strings.TrimSuffix(baseName, filepath.Ext(baseName))
+	name = uploadTimestampPrefixRe.ReplaceAllString(name, "")
+	name = strings.ReplaceAll(name, "_", " ")
+	if !strings.Contains(name, " ") && strings.Contains(name, ".") {
+		name = strings.ReplaceAll(name, ".", " ")
+	}
+	return strings.Join(strings.Fields(name), " ")
 }

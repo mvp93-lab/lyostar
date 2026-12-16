@@ -286,4 +286,15 @@ export async function deleteHighlight(bookId, highlightId) {
   return json
 }
 
+// Online Metadata Lookup API
+export async function searchOnlineMetadata(q, source = 'all') {
+  const res = await fetch(`/api/metadata/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}`)
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new Error(json.error || `Metadata lookup failed (${res.status})`)
+  }
+  return json
+}
+
+
 

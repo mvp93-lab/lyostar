@@ -2457,6 +2457,42 @@ func (q *Queries) SetBookRating(ctx context.Context, arg SetBookRatingParams) (B
 	return i, err
 }
 
+const updateBookCover = `-- name: UpdateBookCover :one
+UPDATE books
+SET cover_path = ?,
+    updated_at = CURRENT_TIMESTAMP
+WHERE id = ?
+RETURNING id, title, file_path, file_sha256, file_size, format, description, publisher, language, pub_date, series, series_index, cover_path, created_at, updated_at
+`
+
+type UpdateBookCoverParams struct {
+	CoverPath string `json:"cover_path"`
+	ID        int64  `json:"id"`
+}
+
+func (q *Queries) UpdateBookCover(ctx context.Context, arg UpdateBookCoverParams) (Book, error) {
+	row := q.db.QueryRowContext(ctx, updateBookCover, arg.CoverPath, arg.ID)
+	var i Book
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.FilePath,
+		&i.FileSha256,
+		&i.FileSize,
+		&i.Format,
+		&i.Description,
+		&i.Publisher,
+		&i.Language,
+		&i.PubDate,
+		&i.Series,
+		&i.SeriesIndex,
+		&i.CoverPath,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateBookMetadata = `-- name: UpdateBookMetadata :one
 UPDATE books
 SET title = ?,
