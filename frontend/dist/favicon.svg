@@ -1,0 +1,39 @@
+<svg width="64" height="64" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="leftPageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+    <linearGradient id="rightPageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="50%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#bae6fd" />
+    </linearGradient>
+  </defs>
+
+  <!-- Transparent background; scale book & star to fill tab icon crisply -->
+  <g transform="translate(256 256) scale(1.48) translate(-256 -218)">
+    <!-- Back Page Shadows -->
+    <path d="M256 362C220 336 150 326 108 340V208C154 196 220 206 256 234V362Z" fill="#0369a1" opacity="0.72" />
+    <path d="M256 362C292 336 362 326 404 340V208C358 196 292 206 256 234V362Z" fill="#0284c7" opacity="0.72" />
+
+    <!-- Main Open Book Pages -->
+    <path d="M256 348C218 322 144 314 114 326V184C156 172 222 182 256 210V348Z" fill="url(#leftPageGrad)" />
+    <path d="M256 348C294 322 368 314 398 326V184C356 172 290 182 256 210V348Z" fill="url(#rightPageGrad)" />
+
+    <!-- Spine Divider Highlight -->
+    <path d="M256 210V348" stroke="#f0f9ff" stroke-width="5" stroke-linecap="round" opacity="0.9" />
+
+    <!-- Radiant 4-Point Star Rising from Book -->
+    <path d="M256 76C256 118 268 134 312 134C268 134 256 150 256 192C256 150 244 134 200 134C244 134 256 118 256 76Z" fill="url(#starGrad)" stroke="#0284c7" stroke-opacity="0.35" stroke-width="3" />
+    <circle cx="256" cy="134" r="6.5" fill="#ffffff" />
+
+    <!-- Constellation Sparks -->
+    <circle cx="348" cy="116" r="5" fill="#38bdf8" opacity="0.9" />
+    <circle cx="168" cy="126" r="4.5" fill="#0ea5e9" opacity="0.9" />
+  </g>
+</svg>

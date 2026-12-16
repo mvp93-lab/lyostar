@@ -16,9 +16,11 @@
           @click="onBrandClick" 
           class="flex items-center gap-2 cursor-pointer md:hidden select-none"
         >
-          <div class="w-7 h-7 rounded-lg bg-glacier-400/10 border border-glacier-400/20 flex items-center justify-center text-glacier-400">
-            <BookOpen class="w-4 h-4" />
-          </div>
+          <img
+            src="/lyostar-logo.svg"
+            alt="Lyostar"
+            class="w-7 h-7 rounded-lg flex-shrink-0 shadow-sm shadow-glacier-500/15"
+          />
           <span class="text-sm font-bold tracking-tight text-white">Lyostar</span>
         </div>
       </div>
@@ -139,7 +141,7 @@
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { BookOpen, Search, X, Menu, RefreshCw, Upload, MoreVertical, LogOut } from 'lucide-vue-next'
+import { Search, X, Menu, RefreshCw, Upload, MoreVertical, LogOut } from 'lucide-vue-next'
 import { useAuth } from '../composables/useAuth'
 
 const props = defineProps({

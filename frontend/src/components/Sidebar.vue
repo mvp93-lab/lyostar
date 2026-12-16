@@ -18,9 +18,11 @@
           @click="onNavClick('books')" 
           class="flex items-center gap-2.5 cursor-pointer group select-none"
         >
-          <div class="w-9 h-9 rounded-xl bg-glacier-400/10 border border-glacier-400/20 flex items-center justify-center text-glacier-400 group-hover:bg-glacier-400/20 group-hover:border-glacier-400/40 group-hover:scale-105 transition-all shadow-sm shadow-glacier-500/10">
-            <BookOpen class="w-5 h-5" />
-          </div>
+          <img
+            src="/lyostar-logo.svg"
+            alt="Lyostar"
+            class="w-9 h-9 rounded-xl group-hover:scale-105 transition-transform shadow-md shadow-glacier-500/15 flex-shrink-0"
+          />
           <div>
             <span class="text-base font-bold tracking-tight text-white group-hover:text-glacier-400 transition-colors">
               Lyostar
@@ -263,7 +265,6 @@
 
 <script setup>
 import { 
-  BookOpen, 
   Book, 
   Clock, 
   Tag, 
